@@ -570,18 +570,77 @@ svg { display: block; }
 .pill-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- Cierre ---------- */
-.outro { opacity: 0; visibility: hidden; gap: 18px; }
+.outro { opacity: 0; visibility: hidden; gap: 18px; transition: none; }
 .app[data-state="outro"] .outro { opacity: 1; visibility: visible; }
+.outro > * { position: relative; z-index: 2; }
+
+/* destello de luz detrás del título */
+.outro-glow {
+  position: absolute !important; z-index: 0 !important;
+  left: 50%; top: 46%;
+  width: 140vmax; height: 140vmax; margin: -70vmax 0 0 -70vmax;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(201,181,255,.55) 0%, rgba(143,125,255,.25) 18%, rgba(75,47,194,.12) 34%, transparent 55%);
+  opacity: 0; transform: scale(.05);
+  pointer-events: none;
+}
+.app.outro-play .outro-glow { animation: glowBurst 2.4s cubic-bezier(.16,1,.3,1) forwards; }
+@keyframes glowBurst {
+  0% { opacity: 0; transform: scale(.05); }
+  12% { opacity: 1; }
+  100% { opacity: .55; transform: scale(1); }
+}
+.confetti { position: absolute !important; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3 !important; }
+.outro-sparkles { position: absolute !important; inset: 0; pointer-events: none; z-index: 1 !important; }
+.outro-sparkles .sparkle { opacity: 0; animation: twinkle 2.2s ease-in-out infinite; }
+
 .outro-title {
   font-weight: 800; font-stretch: 62%;
   font-size: clamp(56px, 18vw, 84px);
-  line-height: .88; letter-spacing: -.02em;
-  background: var(--holo); background-size: 200% 200%;
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: holoText 6s linear infinite;
+  line-height: .9; letter-spacing: -.02em;
+  perspective: 600px;
+  max-width: 92%;
 }
-@keyframes holoText { to { background-position: 200% 0; } }
+.outro-title .w { display: inline-block; white-space: nowrap; }
+.outro-title .ch {
+  display: inline-block;
+  background:
+    linear-gradient(105deg, transparent calc(var(--sx, -30%) - 12%), rgba(255,255,255,.95) var(--sx, -30%), transparent calc(var(--sx, -30%) + 12%))
+      calc(-1 * var(--x)) calc(-1 * var(--y)) / var(--tw) var(--th) no-repeat,
+    var(--holo)
+      calc(-1 * var(--x) - var(--tw) * var(--mxn, .5)) calc(-1 * var(--y)) / calc(var(--tw) * 2) var(--th);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  transform-origin: 50% 100%;
+  opacity: 0;
+  transform: translateY(.55em) rotateX(-95deg) scale(.7);
+  filter: blur(10px);
+}
+.app.outro-play .outro-title .ch {
+  animation: letterIn .9s cubic-bezier(.2,1.5,.4,1) forwards;
+  animation-delay: calc(.25s + var(--i) * 45ms);
+}
+@keyframes letterIn {
+  0% { opacity: 0; transform: translateY(.55em) rotateX(-95deg) scale(.7); filter: blur(10px); }
+  55% { opacity: 1; filter: blur(0); }
+  100% { opacity: 1; transform: none; filter: blur(0); }
+}
+/* brillo que barre el título cuando terminó de armarse */
+@property --sx { syntax: "<percentage>"; inherits: true; initial-value: -30%; }
+.app.outro-play .outro-title { animation: sweepVar 1.4s 1.6s ease-in-out forwards; }
+@keyframes sweepVar { from { --sx: -30%; } to { --sx: 130%; } }
+
+.outro-text, .outro .pill-btn { opacity: 0; }
 .outro-text { color: #c9c1ff; font-size: 15px; line-height: 1.5; margin-bottom: 14px; }
+.app.outro-play .outro-text { animation: fadeUp .9s 1.6s cubic-bezier(.2,.8,.2,1) forwards; }
+.app.outro-play .outro .pill-btn { animation: popIn .7s 2.3s cubic-bezier(.34,1.56,.64,1) forwards; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes popIn {
+  from { opacity: 0; transform: scale(.6) translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; }

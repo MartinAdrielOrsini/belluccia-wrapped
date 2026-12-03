@@ -29,7 +29,7 @@
   $("#pack-spine").textContent = `${D.brand} WRAPPED${D.year}`;
   $("#pack-foot").textContent = D.sobre.pie;
   $("#pack-num").textContent = D.sobre.numeracion;
-  $("#outro-title").textContent = D.cierre.titulo;
+  buildOutroTitle(D.cierre.titulo);
   $("#outro-text").innerHTML = D.cierre.texto;
   document.title = `${cap(D.brand)} Wrapped ${D.year}`;
 
@@ -96,7 +96,8 @@
       if (k < 0) return;
       el.style.zIndex = 100 - k;
       el.classList.toggle("gone", k > 3);
-      el.style.transform = k === 0 ? "" : `translate(${k * 7}px, ${k * 8}px)`;
+      // detrás: mismo centro, un poco más chicas y asomando por abajo (sin corrimiento lateral)
+      el.style.transform = k === 0 ? "" : `translateY(${k * 22}px) scale(${1 - k * 0.045})`;
     });
   }
 
@@ -119,6 +120,8 @@
     timers.forEach(clearTimeout); timers = [];
     idx = 0; busy = false;
     app.className = "app" + (muted ? " muted" : "");
+    confetti.stop();
+    $("#outro-sparkles").innerHTML = "";
     strip.style.transform = "";
     pack.style.transform = "";
     rankLabel.textContent = "";
@@ -182,7 +185,7 @@
     setTimeout(() => {
       el.classList.add("gone");
       busy = false;
-      if (idx >= works.length - 1) return setState("outro");
+      if (idx >= works.length - 1) return playOutro();
       idx++;
       showCard();
     }, 380);
@@ -193,6 +196,125 @@
     sfx.flip();
     buzz(6);
   }
+
+
+  /* ---------------- Cierre animado ---------------- */
+  function buildOutroTitle(text) {
+    const h = $("#outro-title");
+    h.innerHTML = "";
+    let i = 0;
+    text.split(" ").forEach((word, wi) => {
+      if (wi) h.appendChild(document.createTextNode(" "));
+      const w = document.createElement("span");
+      w.className = "w";
+      [...word].forEach((c) => {
+        const ch = document.createElement("span");
+        ch.className = "ch";
+        ch.textContent = c;
+        ch.style.setProperty("--i", i++);
+        w.appendChild(ch);
+      });
+      h.appendChild(w);
+    });
+  }
+  // cada letra lleva el degradé holográfico alineado al título completo
+  function alignTitleGradient() {
+    const h = $("#outro-title");
+    // offsetLeft/Top ignoran las transformaciones de la animación
+    h.style.setProperty("--tw", `${h.offsetWidth}px`);
+    h.style.setProperty("--th", `${h.offsetHeight}px`);
+    h.querySelectorAll(".ch").forEach((ch) => {
+      ch.style.setProperty("--x", `${ch.offsetLeft}px`);
+      ch.style.setProperty("--y", `${ch.offsetTop}px`);
+    });
+  }
+  window.addEventListener("resize", () => { if (app.dataset.state === "outro") alignTitleGradient(); });
+
+  function playOutro() {
+    setState("outro");
+    alignTitleGradient();
+    requestAnimationFrame(() => {
+      app.classList.add("outro-play");
+      sfx.chime();
+      buzz([20, 40, 60]);
+    });
+    later(() => {
+      const t = $("#outro-title").getBoundingClientRect();
+      const a = app.getBoundingClientRect();
+      confetti.burst(t.left - a.left + t.width / 2, t.top - a.top + t.height / 2);
+      sfx.pop();
+    }, 750);
+    later(() => {
+      const box = $("#outro-sparkles");
+      const t = $("#outro-title").getBoundingClientRect();
+      const a = app.getBoundingClientRect();
+      const pts = [[-.08, .1], [1.06, .2], [.9, -.15], [-.05, .85], [1.04, .95], [.45, -.22], [.2, 1.15]];
+      box.innerHTML = "";
+      pts.forEach(([x, y], i) => {
+        const sp = document.createElement("span");
+        sp.className = "sparkle";
+        sp.style.left = `${t.left - a.left + t.width * x}px`;
+        sp.style.top = `${t.top - a.top + t.height * y}px`;
+        sp.style.animationDelay = `${i * 0.27}s`;
+        const sc = 0.7 + Math.random() * 0.8;
+        sp.style.width = sp.style.height = `${26 * sc}px`;
+        box.appendChild(sp);
+      });
+    }, 1300);
+  }
+
+  const confetti = (() => {
+    const cv = $("#confetti");
+    const g = cv.getContext("2d");
+    const colors = ["#f7d98f", "#c8f5e0", "#9fdcff", "#c9b5ff", "#ffc4ea", "#8f7dff", "#ffffff", "#b9ffd8"];
+    let parts = [], raf = 0, w = 0, h = 0, dpr = 1, drizzleUntil = 0;
+    function size() {
+      const r = cv.getBoundingClientRect();
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      w = r.width; h = r.height;
+      cv.width = w * dpr; cv.height = h * dpr;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    function make(x, y, vx, vy) {
+      const strip = Math.random() < 0.35;
+      return { x, y, vx, vy, rot: Math.random() * 6.28, vr: (Math.random() - .5) * .35,
+        tilt: Math.random() * 6.28, vt: .08 + Math.random() * .12,
+        w: strip ? 3 + Math.random() * 2 : 6 + Math.random() * 6,
+        h: strip ? 12 + Math.random() * 8 : 4 + Math.random() * 5,
+        c: colors[(Math.random() * colors.length) | 0], life: 0 };
+    }
+    function tick(now) {
+      g.clearRect(0, 0, w, h);
+      if (now < drizzleUntil && Math.random() < 0.5) parts.push(make(Math.random() * w, -10, (Math.random() - .5) * 1.5, 1 + Math.random() * 2));
+      parts.forEach((p) => {
+        p.vy += 0.22; p.vx *= 0.985; p.vy *= 0.985;
+        p.vx += Math.sin(p.tilt) * 0.06;
+        p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.tilt += p.vt; p.life++;
+        g.save();
+        g.translate(p.x, p.y); g.rotate(p.rot); g.scale(1, Math.cos(p.tilt));
+        g.fillStyle = p.c;
+        g.globalAlpha = Math.min(1, 2 - p.life / 160);
+        g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        g.restore();
+      });
+      parts = parts.filter((p) => p.y < h + 30 && p.life < 320);
+      if (parts.length || now < drizzleUntil) raf = requestAnimationFrame(tick);
+      else { g.clearRect(0, 0, w, h); raf = 0; }
+    }
+    return {
+      burst(x, y) {
+        size();
+        for (let i = 0; i < 140; i++) {
+          const ang = -Math.PI / 2 + (Math.random() - .5) * Math.PI * 1.5;
+          const sp = 6 + Math.random() * 11;
+          parts.push(make(x, y, Math.cos(ang) * sp, Math.sin(ang) * sp));
+        }
+        drizzleUntil = performance.now() + 3500;
+        if (!raf) raf = requestAnimationFrame(tick);
+      },
+      stop() { parts = []; drizzleUntil = 0; if (raf) cancelAnimationFrame(raf); raf = 0; g.clearRect(0, 0, cv.width, cv.height); },
+    };
+  })();
 
   /* ---------------- Gestos ---------------- */
   let drag = null;
@@ -302,6 +424,7 @@
     cy += (ty - idle * 0.6 - cy) * 0.06;
     app.style.setProperty("--mx", cx.toFixed(1) + "%");
     app.style.setProperty("--my", cy.toFixed(1) + "%");
+    app.style.setProperty("--mxn", (cx / 100).toFixed(3));
     requestAnimationFrame(loop);
   })(0);
 
@@ -437,6 +560,29 @@
       const f = ctx.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 2000;
       const g = ctx.createGain(); g.gain.setValueAtTime(0.3, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
       src.connect(f).connect(g).connect(master); src.start(t);
+    },
+    chime() {
+      if (!ok()) return;
+      const t = ctx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((fr, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "sine"; o.frequency.value = fr;
+        const s = t + 0.2 + i * 0.08;
+        g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.16, s + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, s + 1.6);
+        o.connect(g).connect(master); o.start(s); o.stop(s + 1.7);
+      });
+    },
+    pop() {
+      if (!ok()) return;
+      const t = ctx.currentTime;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "triangle"; o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.12);
+      g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+      o.connect(g).connect(master); o.start(t); o.stop(t + 0.16);
+      const n = noise(0.5), f = ctx.createBiquadFilter(), ng = ctx.createGain();
+      f.type = "highpass"; f.frequency.value = 3000;
+      ng.gain.setValueAtTime(0.12, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      n.connect(f).connect(ng).connect(master); n.start(t);
     },
   };
   function buzz(p) { if (!muted && navigator.vibrate) try { navigator.vibrate(p); } catch (_) {} }
