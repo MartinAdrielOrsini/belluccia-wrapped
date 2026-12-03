@@ -382,7 +382,7 @@ svg { display: block; }
 .app[data-state="peek"] .pack,
 .app[data-state="pack"]:not(.opening) .pack {
   rotate: var(--tilt, 0 0 1 0deg);
-  translate: calc((var(--mxn, .5) - .5) * 16px) calc((var(--myn, .5) - .5) * 12px);
+  translate: calc((var(--mxn, .5) - .5) * 44px) calc((var(--myn, .5) - .5) * 32px);
 }
 
 /* ---------- Mazo de cartas ---------- */

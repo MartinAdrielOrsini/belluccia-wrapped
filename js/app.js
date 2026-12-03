@@ -469,10 +469,17 @@
     tx = ((e.clientX - r.left) / r.width) * 100;
     ty = ((e.clientY - r.top) / r.height) * 100;
   });
+  // Sensor del celu: toma como "centro" la posición en que lo tenés y la va
+  // reacomodando despacio; con ~18° de inclinación ya llega al máximo.
+  let g0 = null, b0 = null, sensor = false;
   window.addEventListener("deviceorientation", (e) => {
     if (e.gamma == null) return;
-    tx = 50 + Math.max(-45, Math.min(45, e.gamma)) * 1.1;
-    ty = 50 + Math.max(-45, Math.min(45, (e.beta || 45) - 45)) * 1.1;
+    const g = e.gamma, b = e.beta == null ? 45 : e.beta;
+    if (g0 === null) { g0 = g; b0 = b; }
+    g0 += (g - g0) * 0.004; b0 += (b - b0) * 0.004;
+    sensor = true;
+    tx = 50 + Math.max(-18, Math.min(18, g - g0)) * (50 / 18);
+    ty = 50 + Math.max(-18, Math.min(18, b - b0)) * (50 / 18);
   });
   let motionAsked = false;
   function askMotion() {
@@ -483,8 +490,9 @@
   }
   (function loop(t) {
     const idle = Math.sin(t / 1800) * 12;
-    cx += (tx + idle - cx) * 0.06;
-    cy += (ty - idle * 0.6 - cy) * 0.06;
+    const k = sensor ? 0.16 : 0.06; // con sensor responde más rápido
+    cx += (tx + (sensor ? idle * 0.3 : idle) - cx) * k;
+    cy += (ty - (sensor ? idle * 0.18 : idle * 0.6) - cy) * k;
     app.style.setProperty("--mx", cx.toFixed(1) + "%");
     app.style.setProperty("--my", cy.toFixed(1) + "%");
     const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -493,7 +501,7 @@
     // inclinación del sobre según el celu
     const dx = clamp01(cx / 100) - 0.5, dy = clamp01(cy / 100) - 0.5;
     const mag = Math.hypot(dx, dy);
-    app.style.setProperty("--tilt", mag < 0.002 ? "0 0 1 0deg" : `${(-dy / mag).toFixed(3)} ${(dx / mag).toFixed(3)} 0 ${(mag * 28).toFixed(2)}deg`);
+    app.style.setProperty("--tilt", mag < 0.002 ? "0 0 1 0deg" : `${(-dy / mag).toFixed(3)} ${(dx / mag).toFixed(3)} 0 ${(mag * 44).toFixed(2)}deg`);
     // reflejo del stamping: pasa cada ~3,6 s (más rápido al principio del ciclo) y las bandas derivan solas
     const ph = (t % 3600) / 3600;
     app.style.setProperty("--sw", (ph < 0.55 ? (1 - Math.cos((ph / 0.55) * Math.PI)) / 2 : 1).toFixed(3));
