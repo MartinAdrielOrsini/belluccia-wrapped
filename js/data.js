@@ -9,13 +9,13 @@ window.WRAPPED = {
   brand: "BELLUCCIA",
 
   intro: {
-    linea1: "Este año vimos",
-    destacado: "312 trabajos",
-    sub: "Los top cuatro están guardados acá.",
+    linea1: "Este año entregaron",
+    destacado: "114 trabajos",
+    sub: "Los mejores 4 están acá.",
   },
 
   sobre: {
-    titulo: ["Tus", "trabajos", "top"],
+    titulo: ["Sus", "trabajos", "top"],
     pie: "SOBRE DE TARJETAS",
     numeracion: "n.º 1-4",
   },
@@ -93,11 +93,6 @@ window.WRAPPED = {
         { label: "Poder de\ndiseño", valor: "918", sufijo: "/1000" },
       ],
       destacado: { label: "Trabajo práctico", valor: "TP Final" },
-      // Texto que aparece arriba de la carta N.º1
-      revelacion: {
-        titulo: "Tu top trabajo",
-        texto: "Le dedicaron <b>198 horas</b> de taller y eso lo pone en el top <b>1%</b> de todo lo que vimos este año.",
-      },
     },
   ],
 

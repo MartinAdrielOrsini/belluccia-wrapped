@@ -2,14 +2,16 @@
   const D = window.WRAPPED;
   const $ = (s) => document.querySelector(s);
   const app = $("#app");
+  const stage = $("#stage");
   const deck = $("#deck");
   const pack = $("#pack");
   const strip = $("#pack-strip");
   const table = $("#table");
   const hint = $("#hint");
   const rankLabel = $("#rank-label");
-  const revealText = $("#reveal-text");
-  const sparklesEl = $("#sparkles");
+
+  const INTRO_MS = 4500; // tiempo que la intro queda quieta antes de que asome el sobre
+  const PEEK_PX = 130;   // cuánto asoma el sobre por abajo
 
   // Orden de aparición: del puesto más bajo al 1
   const works = [...D.trabajos].sort((a, b) => b.puesto - a.puesto);
@@ -62,7 +64,6 @@
               <div class="stats">${w.frente.map(stat).join("")}</div>
             </div>
           </div>
-          <div class="mystery"></div>
         </div>
         <div class="face back">
           <div class="holo"></div><div class="body"></div>
@@ -83,24 +84,33 @@
     deck.innerHTML = "";
     cards = works.map((w, i) => {
       const el = document.createElement("div");
-      el.className = "card" + (w.revelacion ? " is-mystery" : "");
+      el.className = "card";
       el.innerHTML = cardHTML(w);
-      el.dataset.i = i;
       deck.appendChild(el);
       return el;
     });
   }
-
   function layoutDeck() {
     cards.forEach((el, j) => {
       const k = j - idx;
       if (k < 0) return;
       el.style.zIndex = 100 - k;
       el.classList.toggle("gone", k > 3);
-      el.classList.toggle("current", k === 0);
       el.style.transform = k === 0 ? "" : `translate(${k * 7}px, ${k * 8}px)`;
     });
   }
+
+  /* ---------------- Posición del sobre asomando ---------------- */
+  function measurePeek() {
+    const a = app.getBoundingClientRect();
+    const t = table.getBoundingClientRect();
+    const ph = pack.offsetHeight;
+    const restTop = t.top + t.height / 2 - ph / 2; // arriba del sobre cuando está centrado
+    const peekY = a.bottom - PEEK_PX - restTop;
+    app.style.setProperty("--peek-y", `${Math.round(peekY)}px`);
+    return peekY;
+  }
+  window.addEventListener("resize", measurePeek);
 
   /* ---------------- Estados ---------------- */
   function setState(s) { app.dataset.state = s; }
@@ -110,21 +120,31 @@
     idx = 0; busy = false;
     app.className = "app" + (muted ? " muted" : "");
     strip.style.transform = "";
-    revealText.innerHTML = "";
-    sparklesEl.innerHTML = "";
+    pack.style.transform = "";
     rankLabel.textContent = "";
+    hint.innerHTML = "";
     buildDeck();
     layoutDeck();
     setState("intro");
-    hint.innerHTML = "";
+    measurePeek();
     requestAnimationFrame(() => requestAnimationFrame(() => app.classList.add("ready")));
-    later(toPack, 3000);
+    later(toPeek, INTRO_MS);
+  }
+
+  function toPeek() {
+    if (app.dataset.state !== "intro") return;
+    measurePeek();
+    setState("peek");
   }
 
   function toPack() {
-    if (app.dataset.state !== "intro") return;
+    if (app.dataset.state !== "peek") return;
+    pack.style.transform = "";
     setState("pack");
-    hint.innerHTML = `Desliza para abrir<span class="asmr">*momento ASMR*</span>`;
+    sfx.whoosh();
+    later(() => {
+      if (app.dataset.state === "pack") hint.innerHTML = `Deslizá para abrir<span class="asmr">*momento ASMR*</span>`;
+    }, 700);
   }
 
   function openPack() {
@@ -140,17 +160,9 @@
   }
 
   function showCard() {
-    const w = works[idx];
-    const el = cards[idx];
-    const last = idx === works.length - 1;
     layoutDeck();
-    if (last && el.classList.contains("is-mystery")) {
-      setLabel("");
-      hint.innerHTML = "Toca para revelar tu N.º1";
-    } else {
-      setLabel(`N.º${w.puesto}`);
-      hint.innerHTML = "Toca para dar vuelta<br>Desliza a la derecha para ir a la siguiente";
-    }
+    setLabel(`N.º${works[idx].puesto}`);
+    hint.innerHTML = "Tocá para dar vuelta<br>Deslizá a la derecha para ir a la siguiente";
   }
 
   function setLabel(t) {
@@ -158,25 +170,9 @@
     setTimeout(() => { rankLabel.textContent = t; rankLabel.classList.remove("swap"); }, 180);
   }
 
-  function reveal() {
-    const el = cards[idx];
-    const w = works[idx];
-    el.classList.remove("is-mystery");
-    el.style.transform = "";
-    el.classList.add("revealing");
-    el.querySelector(".card-inner").addEventListener("animationend", () => el.classList.remove("revealing"), { once: true });
-    sfx.chime();
-    buzz([20, 40, 60]);
-    setLabel(w.revelacion.titulo);
-    revealText.innerHTML = w.revelacion.texto;
-    app.classList.add("revealed");
-    spawnSparkles();
-  }
-
   function next(dir = 1) {
     if (busy) return;
     const el = cards[idx];
-    if (el.classList.contains("is-mystery")) return reveal();
     busy = true;
     sfx.whoosh();
     buzz(8);
@@ -186,80 +182,65 @@
     setTimeout(() => {
       el.classList.add("gone");
       busy = false;
-      if (idx >= works.length - 1) return toOutro();
+      if (idx >= works.length - 1) return setState("outro");
       idx++;
       showCard();
     }, 380);
   }
 
-  function toOutro() {
-    sparklesEl.innerHTML = "";
-    setState("outro");
-  }
-
   function flip() {
-    const el = cards[idx];
-    if (el.classList.contains("is-mystery")) return reveal();
-    el.classList.toggle("flipped");
+    cards[idx].classList.toggle("flipped");
     sfx.flip();
     buzz(6);
-  }
-
-  function spawnSparkles() {
-    sparklesEl.innerHTML = "";
-    const r = deck.getBoundingClientRect();
-    const a = app.getBoundingClientRect();
-    const pts = [[-.06, .08], [1.04, .18], [.9, -.04], [-.08, .62], [1.06, .78], [.15, 1.03], [.82, 1.05], [.5, -.06], [-.04, .95]];
-    pts.forEach(([x, y], i) => {
-      const s = document.createElement("span");
-      s.className = "sparkle";
-      s.style.left = `${r.left - a.left + r.width * x}px`;
-      s.style.top = `${r.top - a.top + r.height * y}px`;
-      s.style.animationDelay = `${i * 0.23}s`;
-      const sc = 0.7 + Math.random() * 0.9;
-      s.style.width = s.style.height = `${26 * sc}px`;
-      sparklesEl.appendChild(s);
-    });
   }
 
   /* ---------------- Gestos ---------------- */
   let drag = null;
 
-  table.addEventListener("pointerdown", (e) => {
-    unlockAudio();
-    askMotion();
+  stage.addEventListener("pointerdown", (e) => {
     const st = app.dataset.state;
-    if (busy || (st !== "pack" && st !== "cards")) return;
+    if (busy || !["peek", "pack", "cards"].includes(st)) return;
     drag = { x: e.clientX, y: e.clientY, dx: 0, dy: 0, id: e.pointerId, st };
-    table.setPointerCapture(e.pointerId);
+    stage.setPointerCapture(e.pointerId);
     if (st === "cards") cards[idx].classList.add("dragging");
+    if (st === "peek") { pack.classList.add("dragging"); app.classList.add("dragging-pack"); }
   });
 
-  table.addEventListener("pointermove", (e) => {
+  stage.addEventListener("pointermove", (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     drag.dx = e.clientX - drag.x;
     drag.dy = e.clientY - drag.y;
-    if (drag.st === "pack") {
+    if (drag.st === "peek") {
+      const peekY = parseFloat(getComputedStyle(app).getPropertyValue("--peek-y")) || 0;
+      const dy = Math.min(0, drag.dy);
+      pack.style.transform = `translateY(${peekY + dy}px)`;
+      if (dy < -120) { finishDrag(); toPack(); }
+    } else if (drag.st === "pack") {
       const p = Math.min(Math.abs(drag.dx) / 120, 1);
       strip.style.transform = `translate(${drag.dx * 0.35}px, ${-p * 10}px) rotate(${Math.sign(drag.dx) * p * -6}deg)`;
-      if (Math.abs(drag.dx) > 110) { endDrag(); openPack(); }
+      if (Math.abs(drag.dx) > 110) { finishDrag(); openPack(); }
     } else if (drag.st === "cards") {
-      const el = cards[idx];
-      if (el.classList.contains("is-mystery")) return;
-      el.style.transform = `translate(${drag.dx}px, ${drag.dy * 0.25}px) rotate(${drag.dx * 0.05}deg)`;
+      cards[idx].style.transform = `translate(${drag.dx}px, ${drag.dy * 0.25}px) rotate(${drag.dx * 0.05}deg)`;
     }
   });
 
-  const endDrag = () => {
-    if (drag && drag.st === "cards") cards[idx]?.classList.remove("dragging");
+  function finishDrag() {
+    if (!drag) return;
+    if (drag.st === "cards") cards[idx]?.classList.remove("dragging");
+    if (drag.st === "peek") { pack.classList.remove("dragging"); app.classList.remove("dragging-pack"); }
     drag = null;
-  };
+  }
 
-  table.addEventListener("pointerup", (e) => {
+  stage.addEventListener("pointerup", (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     const { dx, dy, st } = drag;
     const moved = Math.hypot(dx, dy);
-    endDrag();
+    finishDrag();
+    if (st === "peek") {
+      if (dy < -50 || moved < 8) toPack();
+      else pack.style.transform = "";
+      return;
+    }
     if (st === "pack") {
       if (moved < 8 || Math.abs(dx) > 60) openPack();
       else strip.style.transform = "";
@@ -267,32 +248,26 @@
     }
     if (Math.abs(dx) > 70) next(Math.sign(dx));
     else {
-      const el = cards[idx];
-      if (!el.classList.contains("is-mystery")) el.style.transform = "";
+      cards[idx].style.transform = "";
       if (moved < 10) flip();
     }
   });
-  table.addEventListener("pointercancel", () => {
-    if (drag && drag.st === "cards") cards[idx].style.transform = "";
-    if (drag && drag.st === "pack") strip.style.transform = "";
-    endDrag();
+  stage.addEventListener("pointercancel", () => {
+    if (!drag) return;
+    if (drag.st === "cards") cards[idx].style.transform = "";
+    if (drag.st === "pack") strip.style.transform = "";
+    if (drag.st === "peek") pack.style.transform = "";
+    finishDrag();
   });
 
-  $("#intro").addEventListener("click", () => { unlockAudio(); askMotion(); toPack(); });
   $("#btn-restart").addEventListener("click", reset);
   $("#btn-replay").addEventListener("click", reset);
-  $("#btn-next").addEventListener("click", () => next(1));
-  $("#btn-share").addEventListener("click", async () => {
-    const data = { title: document.title, text: "Mirá los mejores trabajos del año 💿", url: location.href };
-    try {
-      if (navigator.share) await navigator.share(data);
-      else { await navigator.clipboard.writeText(location.href); $("#btn-share").textContent = "¡Link copiado!"; }
-    } catch (_) {}
-  });
 
   document.addEventListener("keydown", (e) => {
+    unlockAudio();
     const st = app.dataset.state;
-    if (st === "intro") return toPack();
+    if (st === "intro") return;
+    if (st === "peek") return toPack();
     if (st === "pack" && (e.key === "Enter" || e.key === " " || e.key.startsWith("Arrow"))) return openPack();
     if (st === "cards") {
       if (e.key === "ArrowRight") next(1);
@@ -322,7 +297,6 @@
     if (DOE && typeof DOE.requestPermission === "function") DOE.requestPermission().catch(() => {});
   }
   (function loop(t) {
-    // sin sensor: deriva suave para que el holo siempre se mueva
     const idle = Math.sin(t / 1800) * 12;
     cx += (tx + idle - cx) * 0.06;
     cy += (ty - idle * 0.6 - cy) * 0.06;
@@ -331,70 +305,142 @@
     requestAnimationFrame(loop);
   })(0);
 
-  /* ---------------- Sonido (sintetizado, sin archivos) ---------------- */
-  let ctx = null;
+  /* ================================================================
+     AUDIO
+     En iPhone el audio web queda mudo si el celular está en silencio
+     o si el contexto no se "desbloquea" dentro de un toque real.
+     Por eso: se desbloquea en touchend/click, se reproduce un buffer
+     vacío, se pide la sesión de audio "playback" y se arranca un
+     <audio> silencioso que saca al teléfono del modo "ambient".
+     ================================================================ */
+  const MUSIC_URL = "audio/fiesta.mp3";
+  const MUSIC_LOOP_SEC = (16 * 4 * 60) / 124; // 16 compases a 124 BPM
+  const MUSIC_VOL = 0.32;
+
+  let ctx = null, master = null, musicGain = null, musicSrc = null, musicBuf = null;
+  let musicBytes = fetch(MUSIC_URL).then((r) => r.arrayBuffer()).catch(() => null);
+  let unlocked = false;
   let muted = false;
   try { muted = localStorage.getItem("bw-muted") === "1"; } catch (_) {}
   app.classList.toggle("muted", muted);
+
+  // WAV silencioso de 0.1s para el truco del <audio>
+  const silentAudio = (() => {
+    const sr = 8000, n = 800, b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
+    const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt ");
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    w(36, "data"); v.setUint32(40, n * 2, true);
+    const a = new Audio(URL.createObjectURL(new Blob([b], { type: "audio/wav" })));
+    a.loop = true; a.setAttribute("playsinline", ""); a.preload = "auto";
+    return a;
+  })();
+
+  function unlockAudio() {
+    askMotion();
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (_) {}
+    if (!ctx) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        ctx = new AC();
+        master = ctx.createGain(); master.gain.value = muted ? 0 : 1; master.connect(ctx.destination);
+        musicGain = ctx.createGain(); musicGain.gain.value = 0; musicGain.connect(master);
+      } catch (_) { return; }
+    }
+    if (ctx.state !== "running") ctx.resume().catch(() => {});
+    if (!unlocked) {
+      unlocked = true;
+      const b = ctx.createBuffer(1, 1, 22050), s = ctx.createBufferSource();
+      s.buffer = b; s.connect(ctx.destination); s.start(0);
+      silentAudio.play().catch(() => {});
+      startMusic();
+    }
+  }
+  ["touchend", "click", "pointerup", "keydown"].forEach((ev) =>
+    document.addEventListener(ev, unlockAudio, { capture: true, passive: true })
+  );
+
+  async function startMusic() {
+    if (musicSrc) return;
+    try {
+      if (!musicBuf) {
+        const bytes = await musicBytes;
+        if (!bytes) return;
+        musicBuf = await new Promise((ok, ko) => ctx.decodeAudioData(bytes.slice(0), ok, ko));
+      }
+      // el mp3 trae unos milisegundos de silencio al principio: buscamos el primer golpe
+      const ch = musicBuf.getChannelData(0);
+      let off = 0;
+      for (let i = 0; i < Math.min(ch.length, musicBuf.sampleRate * 0.2); i++) if (Math.abs(ch[i]) > 0.02) { off = i; break; }
+      const start = off / musicBuf.sampleRate;
+      const src = ctx.createBufferSource();
+      src.buffer = musicBuf;
+      src.loop = true;
+      src.loopStart = start;
+      src.loopEnd = Math.min(musicBuf.duration, start + MUSIC_LOOP_SEC);
+      src.connect(musicGain);
+      src.start(0, start);
+      musicSrc = src;
+      const t = ctx.currentTime;
+      musicGain.gain.cancelScheduledValues(t);
+      musicGain.gain.setValueAtTime(0, t);
+      musicGain.gain.linearRampToValueAtTime(MUSIC_VOL, t + 2.5);
+    } catch (_) {}
+  }
+
   $("#btn-sound").addEventListener("click", () => {
     muted = !muted;
     app.classList.toggle("muted", muted);
     try { localStorage.setItem("bw-muted", muted ? "1" : "0"); } catch (_) {}
+    if (master) master.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.08);
   });
-  function unlockAudio() {
-    if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {} }
-    if (ctx && ctx.state === "suspended") ctx.resume();
-  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!ctx) return;
+    if (document.hidden) ctx.suspend().catch(() => {});
+    else ctx.resume().catch(() => {});
+  });
+
   function noise(dur) {
-    const b = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate);
+    const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
     const d = b.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < 0.3 ? 1 : 0.35);
     const s = ctx.createBufferSource(); s.buffer = b; return s;
   }
+  const ok = () => ctx && ctx.state === "running";
   const sfx = {
     tear() {
-      if (muted || !ctx) return;
+      if (!ok()) return;
       const t = ctx.currentTime, src = noise(0.7);
       const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 0.8;
       f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(4500, t + 0.55);
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.5, t + 0.04);
-      for (let i = 1; i < 14; i++) g.gain.setValueAtTime(0.15 + Math.random() * 0.4, t + i * 0.04);
+      g.gain.exponentialRampToValueAtTime(0.6, t + 0.04);
+      for (let i = 1; i < 14; i++) g.gain.setValueAtTime(0.2 + Math.random() * 0.45, t + i * 0.04);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.68);
-      src.connect(f).connect(g).connect(ctx.destination); src.start(t);
+      src.connect(f).connect(g).connect(master); src.start(t);
     },
     whoosh() {
-      if (muted || !ctx) return;
+      if (!ok()) return;
       const t = ctx.currentTime, src = noise(0.3);
       const f = ctx.createBiquadFilter(); f.type = "lowpass";
       f.frequency.setValueAtTime(600, t); f.frequency.exponentialRampToValueAtTime(2800, t + 0.25);
       const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
-      src.connect(f).connect(g).connect(ctx.destination); src.start(t);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+      src.connect(f).connect(g).connect(master); src.start(t);
     },
     flip() {
-      if (muted || !ctx) return;
+      if (!ok()) return;
       const t = ctx.currentTime, src = noise(0.08);
       const f = ctx.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 2000;
-      const g = ctx.createGain(); g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
-      src.connect(f).connect(g).connect(ctx.destination); src.start(t);
-    },
-    chime() {
-      if (muted || !ctx) return;
-      const t = ctx.currentTime;
-      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((fr, i) => {
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = "sine"; o.frequency.value = fr;
-        const s = t + i * 0.09;
-        g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.14, s + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, s + 1.4);
-        o.connect(g).connect(ctx.destination); o.start(s); o.stop(s + 1.5);
-      });
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.3, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+      src.connect(f).connect(g).connect(master); src.start(t);
     },
   };
   function buzz(p) { if (!muted && navigator.vibrate) try { navigator.vibrate(p); } catch (_) {} }
 
-  // precarga de imágenes
   works.forEach((w) => { const i = new Image(); i.src = w.imagen; });
 
   reset();
