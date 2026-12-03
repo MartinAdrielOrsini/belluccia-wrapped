@@ -306,6 +306,15 @@ svg { display: block; }
   letter-spacing: .02em;
 }
 .pack-foot span:last-child { font-stretch: 100%; font-weight: 700; }
+.pack-com {
+  position: absolute; left: 8%; bottom: 12%;
+  padding: .35em .8em .3em;
+  border: 1.5px solid var(--ink); border-radius: 999px;
+  color: var(--ink);
+  font-weight: 800; font-stretch: 125%;
+  font-size: calc(var(--pw) * .042);
+  letter-spacing: .03em;
+}
 
 /* abrir */
 .app.opening .pack-strip { transition: transform .9s var(--ease-out), opacity .9s; transform: translate(60%, -180%) rotate(-14deg); opacity: 0; }

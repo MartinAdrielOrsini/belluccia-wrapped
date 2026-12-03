@@ -29,6 +29,7 @@
   $("#pack-spine").textContent = `${D.brand} WRAPPED${D.year}`;
   $("#pack-foot").textContent = D.sobre.pie;
   $("#pack-num").textContent = D.sobre.numeracion;
+  $("#pack-com").textContent = D.sobre.comision || "";
   buildOutroTitle(D.cierre.titulo);
   $("#outro-text").innerHTML = D.cierre.texto;
   document.title = `${cap(D.brand)} Wrapped ${D.year}`;
@@ -47,7 +48,7 @@
       <span class="words"><span class="w1">${esc(D.brand)}</span><span class="w2">WRAPPED${esc(D.year)}</span></span>
       <span class="small">TOP TRABAJO N.º${w.numero}</span>
       <span class="tick"></span>
-      <span class="code">${esc(w.poder)}</span>
+      <span class="code">${esc(D.comi || w.poder)}</span>
     </div>`;
   }
   const layers = (side) => `<div class="rim"></div><div class="bg"><div class="dust"></div><div class="sheen"></div><div class="spine-edge"></div><div class="spine-panel"></div></div>`;
@@ -63,7 +64,7 @@
           <div class="photo"><img src="${esc(w.imagen)}" alt="${esc(w.titulo)}" draggable="false"></div>
           <div class="bottom">
             <div class="card-title">${esc(w.titulo)}</div>
-            <div class="author">${esc(w.autor)}</div>
+            <div class="author">${authorHTML(w.autor)}</div>
             <div class="rule"></div>
             <div class="stats">${w.frente.map(stat).join("")}</div>
           </div>
@@ -86,6 +87,19 @@
           </div>
         </div>
       </div>`;
+  }
+  // Varios nombres separados por "—": cada nombre no se corta, y el guion
+  // que queda al principio o al final de un renglón se oculta.
+  function authorHTML(a) {
+    return a.split(/\s*—\s*/).map((n) => `<span class="nm" style="white-space:nowrap">${esc(n)}</span>`)
+      .join('<span class="sep">&nbsp;—</span> ');
+  }
+  function hideEdgeSeparators(a) {
+    a.querySelectorAll(".sep").forEach((sp) => {
+      sp.style.visibility = "";
+      const prev = sp.previousElementSibling, next = sp.nextElementSibling;
+      if (next && prev && next.offsetTop > prev.offsetTop + 2) sp.style.visibility = "hidden";
+    });
   }
   let ghosts = [];
   function buildDeck() {
@@ -140,6 +154,7 @@
         let fs = cw * 0.042;
         a.style.fontSize = fs + "px";
         while (a.offsetHeight > fs * 1.22 * 2 + 2 && fs > cw * 0.026) { fs -= 0.5; a.style.fontSize = fs + "px"; }
+        hideEdgeSeparators(a);
       });
     });
   }

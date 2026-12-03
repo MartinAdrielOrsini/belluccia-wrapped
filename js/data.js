@@ -8,6 +8,7 @@
 window.WRAPPED = {
   year: "2026",
   brand: "BELLUCCIA",
+  comi: "comi 1", // va en el lomo de cada carta
 
   intro: {
     linea1: "Este año entregaron",
@@ -18,6 +19,7 @@ window.WRAPPED = {
   sobre: {
     titulo: ["Sus", "trabajos", "top"],
     pie: "SOBRE DE TARJETAS",
+    comision: "COMISIÓN 1",
     numeracion: "n.º 1-4",
   },
 
