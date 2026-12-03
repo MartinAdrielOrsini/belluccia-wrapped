@@ -35,6 +35,9 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; background: #0a0a0a; overflow: hidden; }
+/* sin zoom por doble toque */
+html, body, button, a { touch-action: manipulation; }
+.app, .stage { touch-action: none; }
 body {
   font-family: "Archivo", system-ui, sans-serif;
   color: #fff;

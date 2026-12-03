@@ -668,6 +668,21 @@
   };
   function buzz(p) { if (!muted && navigator.vibrate) try { navigator.vibrate(p); } catch (_) {} }
 
+  /* ---------------- Sin zoom en el celu ----------------
+     Safari en iPhone ignora "user-scalable=no": bloqueamos el doble toque
+     y el zoom con dos dedos a mano. Los toques simples siguen igual. */
+  let lastTouchEnd = 0;
+  document.addEventListener("touchend", (e) => {
+    const now = Date.now();
+    if (now - lastTouchEnd < 350 && !e.target.closest("a")) e.preventDefault();
+    lastTouchEnd = now;
+  }, { passive: false });
+  document.addEventListener("dblclick", (e) => e.preventDefault(), { passive: false });
+  ["gesturestart", "gesturechange", "gestureend"].forEach((ev) =>
+    document.addEventListener(ev, (e) => e.preventDefault(), { passive: false })
+  );
+  document.addEventListener("touchmove", (e) => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+
   works.forEach((w) => { const i = new Image(); i.src = w.imagen; });
 
   reset();
