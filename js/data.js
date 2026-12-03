@@ -47,7 +47,7 @@ window.WRAPPED = {
       titulo: "Raíz",
       autor: "Fred Cedeño",
       imagen: "img/tp2-raiz.jpg",
-      poder: 956,
+      poder: 944,
       frente: [
         { label: "Nota", valor: "10" },
         { label: "Trabajo\npráctico", valor: "TP2" },
@@ -56,7 +56,7 @@ window.WRAPPED = {
         { label: "Fecha de\nentrega", valor: "13 jul" },
         { label: "Horas de\ntaller", valor: "20" },
         { label: "Horas en\nla compu", valor: "116" },
-        { label: "Poder de\ndiseño", valor: "956", sufijo: "/1000" },
+        { label: "Poder de\ndiseño", valor: "944", sufijo: "/1000" },
       ],
       destacado: { label: "Trabajo práctico", valor: "TP2 Diseño web" },
       link: { texto: "Ver la web", url: "https://fred-fcp.github.io/Tp2-Web/index.html" },
@@ -66,7 +66,7 @@ window.WRAPPED = {
       titulo: "BroteStudio",
       autor: "Agustin Scattolin — Bianca Ruiz Ibarra — Julia Mansilla — Lucas Muñoz",
       imagen: "img/tp3-botanica.jpg",
-      poder: 953,
+      poder: 887,
       frente: [
         { label: "Nota", valor: "10" },
         { label: "Trabajo\npráctico", valor: "TP3" },
@@ -75,7 +75,7 @@ window.WRAPPED = {
         { label: "Fecha de\nentrega", valor: "28 sep" },
         { label: "Horas de\ntaller", valor: "50" },
         { label: "Horas en\nla compu", valor: "58" },
-        { label: "Poder de\ndiseño", valor: "953", sufijo: "/1000" },
+        { label: "Poder de\ndiseño", valor: "887", sufijo: "/1000" },
       ],
       destacado: { label: "Trabajo práctico", valor: "TP3 Diseño UX-UI" },
       link: {
@@ -88,7 +88,7 @@ window.WRAPPED = {
       titulo: "Fuego Nativo",
       autor: "Paiz Martina",
       imagen: "img/tp4-fuego-nativo.jpg",
-      poder: 956,
+      poder: 986,
       frente: [
         { label: "Nota", valor: "10" },
         { label: "Trabajo\npráctico", valor: "TP4" },
@@ -97,7 +97,7 @@ window.WRAPPED = {
         { label: "Fecha de\nentrega", valor: "26 nov" },
         { label: "Horas de\ntaller", valor: "45" },
         { label: "Horas en\nla compu", valor: "127" },
-        { label: "Poder de\ndiseño", valor: "956", sufijo: "/1000" },
+        { label: "Poder de\ndiseño", valor: "986", sufijo: "/1000" },
       ],
       destacado: { label: "Trabajo práctico", valor: "TP4 Evento efímero" },
       link: { texto: "Ver Instagram", url: "https://www.instagram.com/fuegonativo.ba?dmpr=MTd4a3F0N3Nra3JqbA==" },
