@@ -41,6 +41,7 @@ window.WRAPPED = {
         { label: "Poder de\ndiseño", valor: "857", sufijo: "/1000" },
       ],
       destacado: { label: "Trabajo práctico", valor: "TP1 Packaging" },
+      link: { texto: "Ver Fotos", url: "https://drive.google.com/drive/folders/1A5vcpmmGBlwFHUXhLHXKml04ZikvUOFo" },
     },
     {
       numero: 2,
