@@ -44,7 +44,7 @@
   }
   function spine(w) {
     return `<div class="spine">
-      <span class="mark">B</span>
+      <span class="mark"></span>
       <span class="words"><span class="w1">${esc(D.brand)}</span><span class="w2">WRAPPED${esc(D.year)}</span></span>
       <span class="small">TOP TRABAJO N.º${w.numero}</span>
       <span class="tick"></span>
@@ -488,6 +488,7 @@
     app.style.setProperty("--mx", cx.toFixed(1) + "%");
     app.style.setProperty("--my", cy.toFixed(1) + "%");
     app.style.setProperty("--mxn", (cx / 100).toFixed(3));
+    app.style.setProperty("--myn", (cy / 100).toFixed(3));
     requestAnimationFrame(loop);
   })(0);
 
