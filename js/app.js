@@ -487,8 +487,13 @@
     cy += (ty - idle * 0.6 - cy) * 0.06;
     app.style.setProperty("--mx", cx.toFixed(1) + "%");
     app.style.setProperty("--my", cy.toFixed(1) + "%");
-    app.style.setProperty("--mxn", (cx / 100).toFixed(3));
-    app.style.setProperty("--myn", (cy / 100).toFixed(3));
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    app.style.setProperty("--mxn", clamp01(cx / 100).toFixed(3));
+    app.style.setProperty("--myn", clamp01(cy / 100).toFixed(3));
+    // reflejo del stamping: pasa cada ~3,6 s (más rápido al principio del ciclo) y las bandas derivan solas
+    const ph = (t % 3600) / 3600;
+    app.style.setProperty("--sw", (ph < 0.55 ? (1 - Math.cos((ph / 0.55) * Math.PI)) / 2 : 1).toFixed(3));
+    app.style.setProperty("--sw2", ((Math.sin(t / 2300) + 1) / 2).toFixed(3));
     requestAnimationFrame(loop);
   })(0);
 

@@ -233,14 +233,33 @@ svg { display: block; }
 .pack-strip, .pack-body, .pack-crimp {
   position: absolute; left: 0; right: 0;
   --oy: 0px;
+  /* stamping holográfico: reflejo que barre + bandas de difracción + glitter + base */
   background-image:
-    linear-gradient(rgba(255,255,255,.42), rgba(255,255,255,.18)),
+    linear-gradient(115deg, transparent 34%, rgba(255,160,225,.22) 41%, rgba(255,255,255,.7) 47.5%, rgba(255,255,255,.95) 50%, rgba(255,255,255,.7) 52.5%, rgba(150,235,255,.25) 59%, transparent 66%),
+    radial-gradient(circle, rgba(255,255,255,.9) .6px, transparent 1.2px),
+    radial-gradient(circle, rgba(255,255,255,.7) .5px, transparent 1px),
+    repeating-linear-gradient(115deg,
+      rgba(255,150,210,.55) 0px, rgba(255,228,140,.55) calc(var(--pw) * .06),
+      rgba(150,255,205,.55) calc(var(--pw) * .12), rgba(140,210,255,.55) calc(var(--pw) * .18),
+      rgba(200,155,255,.55) calc(var(--pw) * .24), rgba(255,150,210,.55) calc(var(--pw) * .30)),
+    linear-gradient(rgba(255,255,255,.12), rgba(255,255,255,0)),
     var(--holo);
-  background-repeat: no-repeat;
-  background-size: var(--pw) var(--ph), calc(var(--pw) * 2.6) calc(var(--ph) * 2.6);
+  background-repeat: no-repeat, repeat, repeat, no-repeat, no-repeat, no-repeat;
+  background-size:
+    calc(var(--pw) * 1.4) var(--ph),
+    9px 11px,
+    14px 9px,
+    calc(var(--pw) * 3) calc(var(--ph) * 3),
+    var(--pw) var(--ph),
+    calc(var(--pw) * 2.6) calc(var(--ph) * 2.6);
   background-position:
+    calc((var(--sw, 0) * 2.4 - 1.6 + (var(--mxn, .5) - .5) * .8) * var(--pw)) var(--oy),
+    calc(var(--mxn, .5) * -6px) calc(var(--oy) + var(--myn, .5) * -6px),
+    calc(var(--mxn, .5) * 5px + 3px) calc(var(--oy) + var(--myn, .5) * 5px + 4px),
+    calc((var(--mxn, .5) * -1.4 - var(--sw2, 0) * .6) * var(--pw)) calc(var(--oy) + (var(--myn, .5) * -1.2 - .4) * var(--ph)),
     0 var(--oy),
     calc(var(--mxn, .5) * var(--pw) * -1.6) calc(var(--oy) + var(--myn, .5) * var(--ph) * -1.6);
+  background-blend-mode: normal, screen, screen, overlay, normal, normal;
 }
 .pack-body { --oy: calc(var(--ph) * -0.11); }
 .pack-crimp.bottom { --oy: calc(var(--ph) * -0.93); }
@@ -571,7 +590,7 @@ svg { display: block; }
   position: absolute; left: 21%; right: 7.5%; top: 0; bottom: 0;
 }
 .face.back .title-box {
-  position: absolute; left: 0; right: 0; top: 16%; bottom: 58%;
+  position: absolute; left: 6%; right: 0; top: 16%; bottom: 58%;
   display: flex; align-items: flex-start;
 }
 .face.back .card-title { font-size: calc(var(--cw) * .19); line-height: .88; }
