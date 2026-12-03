@@ -219,8 +219,8 @@
     hint.innerHTML = "";
     sfx.tear();
     buzz([12, 30, 12, 30, 20]);
-    later(() => app.classList.add("opened"), 650);
-    later(() => { busy = false; setState("cards"); showCard(); }, 1700);
+    later(() => sfx.whoosh(), 1450); // las cartas salen del sobre
+    later(() => { busy = false; setState("cards"); showCard(); }, 2300);
   }
 
   function showCard() {
@@ -490,6 +490,10 @@
     const clamp01 = (v) => Math.max(0, Math.min(1, v));
     app.style.setProperty("--mxn", clamp01(cx / 100).toFixed(3));
     app.style.setProperty("--myn", clamp01(cy / 100).toFixed(3));
+    // inclinación del sobre según el celu
+    const dx = clamp01(cx / 100) - 0.5, dy = clamp01(cy / 100) - 0.5;
+    const mag = Math.hypot(dx, dy);
+    app.style.setProperty("--tilt", mag < 0.002 ? "0 0 1 0deg" : `${(-dy / mag).toFixed(3)} ${(dx / mag).toFixed(3)} 0 ${(mag * 28).toFixed(2)}deg`);
     // reflejo del stamping: pasa cada ~3,6 s (más rápido al principio del ciclo) y las bandas derivan solas
     const ph = (t % 3600) / 3600;
     app.style.setProperty("--sw", (ph < 0.55 ? (1 - Math.cos((ph / 0.55) * Math.PI)) / 2 : 1).toFixed(3));
