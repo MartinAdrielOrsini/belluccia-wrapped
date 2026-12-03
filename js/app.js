@@ -13,8 +13,8 @@
   const INTRO_MS = 4500; // tiempo que la intro queda quieta antes de que asome el sobre
   const PEEK_PX = 130;   // cuánto asoma el sobre por abajo
 
-  // Orden de aparición: del puesto más bajo al 1
-  const works = [...D.trabajos].sort((a, b) => b.puesto - a.puesto);
+  // Orden de aparición: el mismo que en data.js
+  const works = [...D.trabajos];
   let cards = [];
   let idx = 0;
   let busy = false;
@@ -37,52 +37,69 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
   /* ---------------- Cartas ---------------- */
+  const ARROW = `<svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8" /></svg>`;
   function stat(s) {
     return `<div class="stat"><div class="stat-label">${esc(s.label)}</div><div class="stat-value">${esc(s.valor)}${s.sufijo ? `<small>${esc(s.sufijo)}</small>` : ""}</div></div>`;
   }
   function spine(w) {
     return `<div class="spine">
       <span class="mark">B</span>
-      <span class="spine-word">${esc(D.brand)} WRAPPED${esc(D.year)}</span>
-      <span class="spine-small">TOP TRABAJO N.º${w.puesto}</span>
-      <span class="spine-code">${esc(w.codigo || "")}</span>
+      <span class="words"><span class="w1">${esc(D.brand)}</span><span class="w2">WRAPPED${esc(D.year)}</span></span>
+      <span class="small">TOP TRABAJO N.º${w.numero}</span>
+      <span class="tick"></span>
+      <span class="code">${esc(w.poder)}</span>
     </div>`;
   }
+  const layers = (side) => `<div class="rim"></div><div class="bg"><div class="dust"></div><div class="sheen"></div><div class="spine-edge"></div><div class="spine-panel"></div></div>`;
   function cardHTML(w) {
-    const long = w.titulo.length > 16 ? " long" : "";
+    const long = w.titulo.length > 10 ? " long" : "";
+    const many = w.autor.length > 28 ? " many" : "";
+    const link = w.link
+      ? `<a class="card-link" href="${esc(w.link.url)}" target="_blank" rel="noopener">${esc(w.link.texto)} ${ARROW}</a>`
+      : "";
     return `
       <div class="card-inner">
         <div class="face front">
-          <div class="holo"></div><div class="body"></div>
+          ${layers()}
           ${spine(w)}
-          <div class="content">
-            <div class="photo"><img src="${esc(w.imagen)}" alt="${esc(w.titulo)}" draggable="false"></div>
-            <div class="bottom">
-              <div class="author">${esc(w.autor)}</div>
-              <div class="card-title${long}">${esc(w.titulo)}</div>
-              <div class="rule"></div>
-              <div class="stats">${w.frente.map(stat).join("")}</div>
-            </div>
+          <div class="photo"><img src="${esc(w.imagen)}" alt="${esc(w.titulo)}" draggable="false"></div>
+          <div class="bottom">
+            <div class="card-title${long}">${esc(w.titulo)}</div>
+            <div class="author${many}">${esc(w.autor)}</div>
+            <div class="rule"></div>
+            <div class="stats">${w.frente.map(stat).join("")}</div>
           </div>
         </div>
-        <div class="face back">
-          <div class="holo"></div><div class="body"></div>
+        <div class="face back${w.link ? " has-link" : ""}">
+          ${layers()}
           ${spine(w)}
           <div class="content">
-            <div class="card-title">${esc(w.titulo)}</div>
+            <div class="title-box"><div class="card-title${long}">${esc(w.titulo)}</div></div>
             <div class="rule"></div>
             <div class="stats">${w.dorso.map(stat).join("")}</div>
-            <div class="highlight">
+            <div class="bottom-row">
               <img src="${esc(w.imagen)}" alt="" draggable="false">
-              <div><div class="stat-label">${esc(w.destacado.label)}</div><div class="hv">${esc(w.destacado.valor)}</div></div>
+              <div>
+                <div class="stat-label">${esc(w.destacado.label)}</div>
+                <div class="hv">${esc(w.destacado.valor)}</div>
+                ${link}
+              </div>
             </div>
           </div>
         </div>
       </div>`;
   }
+  let ghosts = [];
   function buildDeck() {
     deck.innerHTML = "";
-    cards = works.map((w, i) => {
+    ghosts = [3, 2, 1].map((k) => {
+      const g = document.createElement("div");
+      g.className = `ghost k${k}`;
+      g.style.setProperty("--k", k);
+      deck.appendChild(g);
+      return g;
+    });
+    cards = works.map((w) => {
       const el = document.createElement("div");
       el.className = "card";
       el.innerHTML = cardHTML(w);
@@ -90,14 +107,15 @@
       return el;
     });
   }
+  // Todas las cartas quedan en el mismo lugar (nada se corre al pasar);
+  // las capas fijas de atrás dan la sensación de mazo.
   function layoutDeck() {
     cards.forEach((el, j) => {
       const k = j - idx;
       if (k < 0) return;
       el.style.zIndex = 100 - k;
-      el.classList.toggle("gone", k > 3);
-      // detrás: mismo centro, un poco más chicas y asomando por abajo (sin corrimiento lateral)
-      el.style.transform = k === 0 ? "" : `translateY(${k * 22}px) scale(${1 - k * 0.045})`;
+      el.style.transform = "";
+      el.classList.toggle("gone", k > 1);
     });
   }
 
@@ -164,7 +182,7 @@
 
   function showCard() {
     layoutDeck();
-    setLabel(`N.º${works[idx].puesto}`);
+    setLabel(`N.º${works[idx].numero}`);
     hint.innerHTML = "Tocá para dar vuelta<br>Deslizá a la derecha para ir a la siguiente";
   }
 
@@ -320,6 +338,7 @@
   let drag = null;
 
   stage.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("a")) return; // los botones de link de las cartas
     const st = app.dataset.state;
     if (busy || !["peek", "pack", "cards"].includes(st)) return;
     drag = { x: e.clientX, y: e.clientY, dx: 0, dy: 0, id: e.pointerId, st };
