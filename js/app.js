@@ -52,8 +52,6 @@
   }
   const layers = (side) => `<div class="rim"></div><div class="bg"><div class="dust"></div><div class="sheen"></div><div class="spine-edge"></div><div class="spine-panel"></div></div>`;
   function cardHTML(w) {
-    const long = w.titulo.length > 10 ? " long" : "";
-    const many = w.autor.length > 28 ? " many" : "";
     const link = w.link
       ? `<a class="card-link" href="${esc(w.link.url)}" target="_blank" rel="noopener">${esc(w.link.texto)} ${ARROW}</a>`
       : "";
@@ -64,8 +62,8 @@
           ${spine(w)}
           <div class="photo"><img src="${esc(w.imagen)}" alt="${esc(w.titulo)}" draggable="false"></div>
           <div class="bottom">
-            <div class="card-title${long}">${esc(w.titulo)}</div>
-            <div class="author${many}">${esc(w.autor)}</div>
+            <div class="card-title">${esc(w.titulo)}</div>
+            <div class="author">${esc(w.autor)}</div>
             <div class="rule"></div>
             <div class="stats">${w.frente.map(stat).join("")}</div>
           </div>
@@ -74,7 +72,7 @@
           ${layers()}
           ${spine(w)}
           <div class="content">
-            <div class="title-box"><div class="card-title${long}">${esc(w.titulo)}</div></div>
+            <div class="title-box"><div class="card-title">${esc(w.titulo)}</div></div>
             <div class="rule"></div>
             <div class="stats">${w.dorso.map(stat).join("")}</div>
             <div class="bottom-row">
@@ -117,7 +115,36 @@
       el.style.transform = "";
       el.classList.toggle("gone", k > 1);
     });
+    // las capas de atrás muestran solo las cartas que realmente quedan
+    const left = cards.length - 1 - idx;
+    ghosts.forEach((g) => g.classList.toggle("off", Number(g.style.getPropertyValue("--k")) > left));
   }
+
+  // Ajusta títulos y nombres para que entren: títulos sin cortar palabras,
+  // nombres en 2 renglones como máximo.
+  function fitText() {
+    const cw = deck.offsetWidth;
+    if (!cw) return;
+    cards.forEach((el) => {
+      el.querySelectorAll(".card-title").forEach((t) => {
+        const back = !!t.closest(".back");
+        let fs = cw * (back ? 0.19 : 0.165);
+        const min = cw * 0.1;
+        t.style.fontSize = fs + "px";
+        while (t.scrollWidth > t.clientWidth + 1 && fs > min) { fs -= 1; t.style.fontSize = fs + "px"; }
+        if (back) { // en el dorso, máximo 2 renglones
+          while (t.offsetHeight > fs * 0.88 * 2 + 4 && fs > min) { fs -= 1; t.style.fontSize = fs + "px"; }
+        }
+      });
+      el.querySelectorAll(".author").forEach((a) => {
+        let fs = cw * 0.042;
+        a.style.fontSize = fs + "px";
+        while (a.offsetHeight > fs * 1.22 * 2 + 2 && fs > cw * 0.026) { fs -= 0.5; a.style.fontSize = fs + "px"; }
+      });
+    });
+  }
+  window.addEventListener("resize", fitText);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitText);
 
   /* ---------------- Posición del sobre asomando ---------------- */
   function measurePeek() {
@@ -146,6 +173,7 @@
     hint.innerHTML = "";
     buildDeck();
     layoutDeck();
+    fitText();
     setState("intro");
     measurePeek();
     requestAnimationFrame(() => requestAnimationFrame(() => app.classList.add("ready")));
@@ -198,10 +226,11 @@
     sfx.whoosh();
     buzz(8);
     el.classList.remove("dragging");
-    el.style.transform = `translate(${dir * 140}%, -6%) rotate(${dir * 22}deg)`;
+    el.style.transform = `translate(${dir * 160}%, -6%) rotate(${dir * 22}deg)`;
     el.style.opacity = "0";
     setTimeout(() => {
       el.classList.add("gone");
+      el.style.visibility = "hidden";
       busy = false;
       if (idx >= works.length - 1) return playOutro();
       idx++;
