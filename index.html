@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#121212" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Belluccia Wrapped 2026</title>
+  <meta name="description" content="Los cuatro mejores trabajos del año de la cátedra Belluccia, DG3 FADU." />
+  <link rel="preload" href="fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Forma de las cartas (se escala sola: objectBoundingBox) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <clipPath id="shape-front" clipPathUnits="objectBoundingBox">
+        <path d="M0,0.3 C0,0.11 0.17,0 0.42,0 L0.94,0 Q1,0 1,0.045 L1,0.955 Q1,1 0.94,1 L0.06,1 Q0,1 0,0.955 Z" />
+      </clipPath>
+      <clipPath id="shape-back" clipPathUnits="objectBoundingBox">
+        <path d="M1,0.3 C1,0.11 0.83,0 0.58,0 L0.06,0 Q0,0 0,0.045 L0,0.955 Q0,1 0.06,1 L0.94,1 Q1,1 1,0.955 Z" />
+      </clipPath>
+    </defs>
+  </svg>
+
+  <main id="app" class="app" data-state="intro">
+    <header class="topbar">
+      <button class="icon-btn" id="btn-restart" aria-label="Volver a empezar">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>
+      </button>
+      <div class="logo" aria-hidden="true">B</div>
+      <button class="icon-btn" id="btn-sound" aria-label="Sonido">
+        <svg class="on" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12" /></svg>
+        <svg class="off" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M17 9l5 6M22 9l-5 6" /></svg>
+      </button>
+    </header>
+
+    <!-- 1. Intro -->
+    <section class="screen intro" id="intro">
+      <h1 class="intro-title"><span id="intro-l1"></span><br /><strong id="intro-num"></strong></h1>
+      <p class="intro-sub" id="intro-sub"></p>
+      <div class="story-progress"><span></span></div>
+    </section>
+
+    <!-- 2/3. Escenario: sobre + cartas -->
+    <section class="stage" id="stage">
+      <div class="stage-head">
+        <h2 class="rank-label" id="rank-label"></h2>
+        <p class="reveal-text" id="reveal-text"></p>
+      </div>
+
+      <div class="table" id="table">
+        <div class="deck" id="deck"></div>
+        <div class="beams" aria-hidden="true"></div>
+
+        <div class="pack" id="pack">
+          <div class="pack-strip" id="pack-strip"><span class="tear-line"></span></div>
+          <div class="pack-body">
+            <div class="pack-title" id="pack-title"></div>
+            <div class="pack-spine"><span class="mark">B</span><span class="spine-word" id="pack-spine"></span></div>
+            <div class="pack-foot"><span id="pack-foot"></span><span id="pack-num"></span></div>
+          </div>
+          <div class="pack-crimp bottom"></div>
+          <div class="pack-shine"></div>
+        </div>
+      </div>
+
+      <div class="sparkles" id="sparkles" aria-hidden="true"></div>
+
+      <footer class="hint" id="hint"></footer>
+      <div class="next-row" id="next-row">
+        <button class="ghost-btn" id="btn-next" aria-label="Siguiente">
+          <small>Siguiente</small>
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+        </button>
+        <button class="pill-btn" id="btn-share">Compartir</button>
+      </div>
+    </section>
+
+    <!-- 4. Cierre -->
+    <section class="screen outro" id="outro">
+      <h2 class="outro-title" id="outro-title"></h2>
+      <p class="outro-text" id="outro-text"></p>
+      <button class="pill-btn" id="btn-replay">
+        <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4" /></svg>
+        Volver a ver
+      </button>
+    </section>
+  </main>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
